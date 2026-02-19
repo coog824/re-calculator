@@ -1,48 +1,51 @@
 import streamlit as st
 
-# App Header
-st.title("🚀 Real Estate Pro-Calc")
-st.subheader("Professional Seller's Net Sheet")
+# 1. Page Configuration for Mobile
+st.set_page_config(page_title="BA Real Estate Pro", layout="centered")
 
-# Input Section
-st.sidebar.header("Property Details")
-sale_price = st.sidebar.number_input("Sale Price ($)", min_value=0, value=500000, step=1000)
-mortgage_payoff = st.sidebar.number_input("Current Mortgage Payoff ($)", min_value=0, value=300000, step=1000)
+# 2. Branding Header (Direct from your GitHub)
+st.image("https://raw.githubusercontent.com/coog824/re-calculator/main/BA.jpeg", width=120)
+st.title("BA Real Estate Pro-Calc")
 
-st.sidebar.header("Closing Costs")
-comm_pct = st.sidebar.slider("Total Commission (%)", 0.0, 7.0, 6.0)
-transfer_tax = st.sidebar.number_input("Transfer Tax / Escrow Fees ($)", value=2500)
-misc_fees = st.sidebar.number_input("Repairs/Misc Credits ($)", value=1000)
+# 3. Create Tabs
+tab1, tab2, tab3 = st.tabs(["🏡 Seller Net", "🔑 Buyer Payment", "🛠️ Investor ROI"])
+# --- TAB 1: SELLER NET SHEET ---
+with tab1:
+    st.subheader("Estimated Net to Seller")
+    state = st.selectbox("Select State", ["Indiana", "Illinois", "Michigan", "Other"], key="seller_state")
+    price = st.number_input("Listing Price ($)", value=350000, step=5000, key="seller_price")
+    tax_rates = {"Indiana": 0.00, "Illinois": 0.001, "Michigan": 0.0015, "Other": 0.001}
+    current_tax_rate = tax_rates[state]
+    comm_pct = st.slider("Total Commission %", 1.0, 7.0, 6.0)
+    mortgage_payoff = st.number_input("Mortgage Payoff ($)", value=200000)
+    final_net = price - (price * (comm_pct / 100)) - (price * current_tax_rate) - mortgage_payoff
+    st.metric("Estimated Net to Seller", f"${final_net:,.2f}")
+    with st.expander("📉 Analyze a lower offer"):
+        offer_price = st.number_input("Buyer's Offer Price ($)", value=price - 10000)
+        actual_loss = (price - offer_price) * (1 - (comm_pct / 100))
+        st.write(f"**Real impact:** After commission savings, seller loses **${actual_loss:,.0f}**.")
 
-# Calculations
-total_commission = sale_price * (comm_pct / 100)
-total_costs = total_commission + transfer_tax + misc_fees + mortgage_payoff
-net_proceeds = sale_price - total_costs
+# --- TAB 2: BUYER PAYMENT ---
+with tab2:
+    st.subheader("Monthly Payment Estimator")
+    home_price = st.number_input("Home Purchase Price ($)", value=350000)
+    down_payment = st.number_input("Down Payment ($)", value=70000)
+    interest_rate = st.slider("Interest Rate (%)", 3.0, 10.0, 6.5, step=0.1)
+    loan_amount = home_price - down_payment
+    m_rate = (interest_rate / 100) / 12
+    m_pi = loan_amount * (m_rate * (1 + m_rate)**360) / ((1 + m_rate)**360 - 1)
+    st.metric("Monthly P&I Payment", f"${m_pi:,.2f}")
+    # --- TAB 3: INVESTOR ROI ---
+with tab3:
+    st.subheader("Fix & Flip Calculator")
+    purchase = st.number_input("Buy Price ($)", value=200000)
+    reno = st.number_input("Reno Budget ($)", value=50000)
+    arv = st.number_input("After-Repair Value ($)", value=325000)
+    profit = arv - (purchase + reno)
+    st.metric("Potential Profit", f"${profit:,.0f}")
 
-# Display Results
+# 4. Global Paywall
 st.divider()
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric("Total Commission", f"${total_commission:,.2f}")
-    st.write(f"Brokerage Split ({comm_pct}%)")
-
-with col2:
-    if net_proceeds > 0:
-        st.metric("Estimated Net to Seller", f"${net_proceeds:,.2f}", delta_color="normal")
-    else:
-        st.metric("Estimated Shortfall", f"${net_proceeds:,.2f}", delta_color="inverse")
-
-# Break Down Table
-st.write("### Expense Breakdown")
-data = {
-    "Expense": ["Mortgage Payoff", "Commissions", "Closing/Escrow Fees", "Misc/Repairs"],
-    "Amount": [f"${mortgage_payoff:,.2f}", f"${total_commission:,.2f}", f"${transfer_tax:,.2f}", f"${misc_fees:,.2f}"]
-}
-st.table(data)
-
-# Pro Feature Teaser
-st.info("💡 **Pro Tip:** Upgrade to the Pro Version to export this as a branded PDF for your client!")
-
-if st.button("Generate Branded PDF (PRO ONLY)"):
-    st.warning("Please upgrade to Pro to unlock PDF exports with your logo and photo.")
+if st.button("📑 Generate Branded PDF Report"):
+    st.info("🔒 **PRO FEATURE:** Branded PDF reports require a Pro Subscription.")
+    st.link_button("Upgrade to Pro ($9.99/mo)", "https://buy.stripe.com/your_link_here")
